@@ -1,0 +1,237 @@
+Project daluyan {
+  database_type: 'MongoDB'
+  Note: 'Logical ERD for the DALUYAN MongoDB collections. ObjectId references are application-enforced.'
+}
+
+Table users {
+  _id objectId [pk]
+  name string
+  email string [unique]
+  passwordHash string
+  role string
+  phone string
+  "solar.registered" boolean
+  "solar.installedOn" string [null]
+  "solar.capacityKw" double [null]
+  createdAt date
+  updatedAt date
+  __v int
+}
+
+Table customerprofiles {
+  _id objectId [pk]
+  userId objectId [not null, unique]
+  phone string
+  preferredContactMethod string
+  createdAt date
+  updatedAt date
+  __v int
+}
+
+Table serviceaccounts {
+  _id objectId [pk]
+  id string [not null, unique]
+  customerId objectId [not null]
+  provider string
+  accountNumber string
+  "serviceAddress.line1" string
+  "serviceAddress.line2" string
+  "serviceAddress.barangay" string
+  "serviceAddress.city" string
+  "serviceAddress.province" string
+  "serviceAddress.postalCode" string
+  reviewStatus string
+  serviceStatus string
+  reviewedBy objectId [null]
+  reviewedAt date [null]
+  rejectionReason string
+  createdAt date
+  updatedAt date
+  __v int
+
+  Indexes {
+    customerId
+    reviewStatus
+    (provider, accountNumber) [unique]
+  }
+}
+
+Table solarinstallations {
+  _id objectId [pk]
+  id string [not null, unique]
+  customerId objectId [not null]
+  serviceAccountId objectId [not null]
+  capacityKw double
+  installedOn string
+  reviewStatus string
+  reviewedBy objectId [null]
+  reviewedAt date [null]
+  rejectionReason string
+  createdAt date
+  updatedAt date
+  __v int
+
+  Indexes {
+    customerId
+    serviceAccountId
+    reviewStatus
+  }
+}
+
+Table meters {
+  _id objectId [pk]
+  id string [not null, unique]
+  customerId objectId [not null]
+  serviceAccountId objectId [null]
+  integrity string
+  lastReadingAt date [null]
+  avgKwh double
+  createdAt date
+  updatedAt date
+  __v int
+
+  Indexes {
+    customerId
+    serviceAccountId
+  }
+}
+
+Table readings {
+  _id objectId [pk]
+  ownerId objectId [not null]
+  meterId string [not null]
+  date string
+  kwh double
+  expectedKwh double
+  quality string
+  createdAt date
+  updatedAt date
+  __v int
+
+  Indexes {
+    ownerId
+    meterId
+    (ownerId, date)
+    (meterId, date) [unique]
+  }
+}
+
+Table alerts {
+  _id objectId [pk]
+  id string [not null, unique]
+  ownerId objectId [not null]
+  title string
+  detail string
+  priority string
+  read boolean
+  createdAt date
+  __v int
+
+  Indexes {
+    ownerId
+  }
+}
+
+Table reports {
+  _id objectId [pk]
+  id string [not null, unique]
+  ownerId objectId [null]
+  kind string
+  title string
+  period string
+  createdAt date
+  __v int
+
+  Indexes {
+    ownerId
+  }
+}
+
+Table anomalies {
+  _id objectId [pk]
+  id string [not null, unique]
+  meterId string [not null]
+  severity string
+  detectedAt date
+  explanation string
+  integrity string
+  caseId string [null]
+  __v int
+
+  Indexes {
+    meterId
+  }
+}
+
+Table investigations {
+  _id objectId [pk]
+  id string [not null, unique]
+  meterId string [not null]
+  priority string
+  assignee string
+  status string
+  createdAt date
+  evidenceSummary string
+  timeline json [note: 'Array of objects with at (date) and text (string).']
+  notes json [note: 'Array of objects with at (date), author (string), and text (string).']
+  "assessment.label" string [null]
+  "assessment.score" double [null]
+  "assessment.model" string [null]
+  __v int
+
+  Indexes {
+    meterId
+  }
+}
+
+Table evidences {
+  _id objectId [pk]
+  id string [not null, unique]
+  caseId string [null]
+  meterId string [not null]
+  recordedAt date
+  hash string
+  signature string
+  provenance string
+  __v int
+
+  Indexes {
+    caseId
+    meterId
+  }
+}
+
+Table auditevents {
+  _id objectId [pk]
+  actorId objectId [not null]
+  actorRole string
+  action string
+  entityType string
+  entityId string
+  createdAt date
+  __v int
+
+  Indexes {
+    actorId
+    createdAt
+  }
+}
+
+Ref: users._id - customerprofiles.userId
+Ref: users._id < serviceaccounts.customerId
+Ref: users._id < serviceaccounts.reviewedBy
+Ref: users._id < solarinstallations.customerId
+Ref: serviceaccounts._id < solarinstallations.serviceAccountId
+Ref: users._id < solarinstallations.reviewedBy
+Ref: users._id < meters.customerId
+Ref: serviceaccounts._id < meters.serviceAccountId
+Ref: users._id < readings.ownerId
+Ref: meters.id < readings.meterId
+Ref: users._id < alerts.ownerId
+Ref: users._id < reports.ownerId
+Ref: meters.id < anomalies.meterId
+Ref: investigations.id < anomalies.caseId
+Ref: meters.id < investigations.meterId
+Ref: investigations.id < evidences.caseId
+Ref: meters.id < evidences.meterId
+Ref: users._id < auditevents.actorId

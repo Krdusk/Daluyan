@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-cloud font-sans text-ink antialiased; }
+html[data-large-text='true'] { font-size: 118%; }
+html[data-reduce-motion='true'] *, html[data-reduce-motion='true'] *::before { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+:focus-visible { outline: 3px solid #FF700B; outline-offset: 2px; }
